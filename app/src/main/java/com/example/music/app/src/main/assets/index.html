@@ -1,0 +1,407 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>Music - Premium Experience</title>
+    
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    
+    <!-- Google Fonts: Inter -->
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&display=swap" rel="stylesheet">
+    
+    <!-- Phosphor Icons (Lightweight & Premium) -->
+    <script src="https://unpkg.com/@phosphor-icons/web"></script>
+
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    fontFamily: {
+                        sans: ['Inter', 'sans-serif'],
+                    },
+                    colors: {
+                        app: {
+                            black: '#000000',
+                            base: '#0a0a0a',     // Deepest black for background
+                            surface: '#121212',  // Slightly elevated (Spotify style)
+                            surfaceHover: '#282828', // Hover states
+                            accent: '#6366f1',   // Premium Indigo
+                            accentGlow: '#8b5cf6',
+                            textMain: '#ffffff',
+                            textMuted: '#a3a3a3',
+                        }
+                    }
+                }
+            }
+        }
+    </script>
+
+    <style>
+        /* Base Resets & Global */
+        body {
+            background-color: #000000;
+            color: #ffffff;
+            font-family: 'Inter', sans-serif;
+            margin: 0;
+            padding: 0;
+            overflow: hidden; /* App-like feel, handled via inner containers */
+            -webkit-tap-highlight-color: transparent; /* Remove default tap highlight */
+        }
+
+        /* Hide Scrollbar but keep functionality */
+        .hide-scrollbar::-webkit-scrollbar {
+            display: none;
+        }
+        .hide-scrollbar {
+            -ms-overflow-style: none;
+            scrollbar-width: none;
+        }
+
+        /* Active Touch Feedback (Crucial for premium feel) */
+        .tap-effect {
+            transition: transform 0.15s cubic-bezier(0.4, 0, 0.2, 1), background-color 0.2s ease;
+        }
+        .tap-effect:active {
+            transform: scale(0.95);
+        }
+        .tap-effect-slight {
+            transition: transform 0.15s cubic-bezier(0.4, 0, 0.2, 1);
+        }
+        .tap-effect-slight:active {
+            transform: scale(0.98);
+        }
+
+        /* Custom Range Slider */
+        input[type=range] {
+            -webkit-appearance: none;
+            width: 100%;
+            background: transparent;
+            height: 24px; 
+            display: flex;
+            align-items: center;
+            cursor: pointer;
+        }
+        input[type=range]:focus {
+            outline: none;
+        }
+        input[type=range]::-webkit-slider-runnable-track {
+            width: 100%;
+            height: 4px;
+            background: rgba(255, 255, 255, 0.2);
+            border-radius: 2px;
+            transition: background 0.3s;
+        }
+        .group:hover input[type=range]::-webkit-slider-runnable-track {
+            background: rgba(255, 255, 255, 0.3);
+        }
+        input[type=range]::-webkit-slider-thumb {
+            height: 12px;
+            width: 12px;
+            border-radius: 50%;
+            background: #fff;
+            -webkit-appearance: none;
+            margin-top: -4px;
+            box-shadow: 0 2px 10px rgba(0,0,0,0.5);
+            opacity: 0; /* Hidden by default, shown on hover/active */
+            transition: opacity 0.2s, transform 0.1s;
+        }
+        .group:hover input[type=range]::-webkit-slider-thumb,
+        input[type=range]:active::-webkit-slider-thumb {
+            opacity: 1;
+        }
+        input[type=range]::-webkit-slider-thumb:active {
+            transform: scale(1.3);
+        }
+
+        /* Progress Bar Fills */
+        .progress-fill {
+            position: absolute;
+            left: 0;
+            top: 50%;
+            transform: translateY(-50%);
+            height: 4px;
+            background: #ffffff;
+            border-radius: 2px;
+            pointer-events: none;
+            transition: background 0.3s;
+        }
+        .group:hover .progress-fill {
+            background: #6366f1; /* Accent color on hover */
+        }
+
+        /* Aurora Animated Background */
+        .aurora-bg {
+            position: absolute;
+            inset: 0;
+            z-index: 0;
+            overflow: hidden;
+            background-color: #0a0a0a; 
+        }
+        .aurora-blob {
+            position: absolute;
+            border-radius: 50%;
+            filter: blur(100px);
+            opacity: 0.5;
+            animation: float-blob 25s infinite alternate cubic-bezier(0.4, 0, 0.2, 1);
+        }
+        .blob-1 { top: -20%; left: -10%; width: 70vw; height: 70vw; max-width: 800px; max-height: 800px; background-color: #4338ca; animation-delay: 0s; }
+        .blob-2 { bottom: -20%; right: -10%; width: 60vw; height: 60vw; max-width: 600px; max-height: 600px; background-color: #9333ea; animation-delay: -5s; }
+        .blob-3 { top: 30%; left: 20%; width: 50vw; height: 50vw; max-width: 500px; max-height: 500px; background-color: #be185d; animation-delay: -10s; }
+
+        @keyframes float-blob {
+            0% { transform: translate(0, 0) scale(1) rotate(0deg); }
+            33% { transform: translate(10%, -15%) scale(1.2) rotate(10deg); }
+            66% { transform: translate(-10%, 10%) scale(0.9) rotate(-5deg); }
+            100% { transform: translate(0, 0) scale(1) rotate(0deg); }
+        }
+
+        /* Now Playing View Transition */
+        .now-playing-view {
+            transition: transform 0.5s cubic-bezier(0.32, 0.72, 0, 1), opacity 0.4s ease;
+            transform: translateY(100%);
+            opacity: 0;
+            pointer-events: none;
+        }
+        .now-playing-view.active {
+            transform: translateY(0);
+            opacity: 1;
+            pointer-events: all;
+        }
+
+        /* Abstract Art for Covers */
+        .abstract-art {
+            background: linear-gradient(135deg, var(--color1), var(--color2));
+            position: relative;
+            overflow: hidden;
+        }
+        .abstract-art::after {
+            content: '';
+            position: absolute;
+            inset: 0;
+            background: linear-gradient(to bottom, rgba(255,255,255,0.1) 0%, transparent 50%, rgba(0,0,0,0.4) 100%);
+        }
+
+        /* Tab Transition */
+        .tab-pane {
+            display: none;
+            animation: fadeIn 0.4s cubic-bezier(0.2, 0.8, 0.2, 1);
+        }
+        .tab-pane.active {
+            display: block;
+        }
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateY(15px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+
+        /* Radar Animation for Share Tab */
+        .radar-container {
+            position: relative;
+            width: 200px;
+            height: 200px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+        .radar-ring {
+            position: absolute;
+            border-radius: 50%;
+            border: 2px solid rgba(99, 102, 241, 0.5); /* Accent color */
+            animation: radar-pulse 3s infinite cubic-bezier(0.25, 0.8, 0.25, 1);
+            opacity: 0;
+        }
+        .radar-ring:nth-child(1) { animation-delay: 0s; }
+        .radar-ring:nth-child(2) { animation-delay: 1s; }
+        .radar-ring:nth-child(3) { animation-delay: 2s; }
+        
+        @keyframes radar-pulse {
+            0% { width: 60px; height: 60px; opacity: 1; border-width: 4px; }
+            100% { width: 300px; height: 300px; opacity: 0; border-width: 1px; }
+        }
+
+        /* Device popup animation */
+        .device-node {
+            animation: popIn 0.5s cubic-bezier(0.34, 1.56, 0.64, 1) forwards;
+            opacity: 0;
+            transform: scale(0);
+        }
+        @keyframes popIn {
+            to { opacity: 1; transform: scale(1); }
+        }
+
+    </style>
+</head>
+<body class="h-[100dvh] w-screen flex flex-col md:flex-row text-app-textMain select-none">
+
+    <!-- 
+      SIDEBAR NAVIGATION (Tablet & Desktop)
+    -->
+    <aside class="hidden md:flex flex-col w-64 bg-app-black z-20 shrink-0">
+        <!-- Logo -->
+        <div class="px-6 py-8 flex items-center gap-3">
+            <div class="w-10 h-10 rounded-full bg-gradient-to-br from-app-accent to-app-accentGlow flex items-center justify-center">
+                <i class="ph-fill ph-play text-xl text-white ml-0.5"></i>
+            </div>
+            <span class="font-bold text-xl tracking-wide text-white">Music</span>
+        </div>
+
+        <!-- Navigation Links -->
+        <nav class="flex-1 px-3 space-y-1 mt-2">
+            <button onclick="switchTab('home')" id="nav-home" class="w-full flex items-center gap-4 px-4 py-3 rounded-lg text-white opacity-100 font-semibold tap-effect transition-colors bg-app-surface">
+                <i class="ph-fill ph-house text-2xl"></i>
+                <span class="text-sm">Home</span>
+            </button>
+            <button onclick="switchTab('library')" id="nav-library" class="w-full flex items-center gap-4 px-4 py-3 rounded-lg text-app-textMuted hover:text-white font-medium tap-effect transition-colors">
+                <i class="ph ph-books text-2xl"></i>
+                <span class="text-sm">Library</span>
+            </button>
+            <button onclick="switchTab('share')" id="nav-share" class="w-full flex items-center gap-4 px-4 py-3 rounded-lg text-app-textMuted hover:text-white font-medium tap-effect transition-colors">
+                <i class="ph ph-share-network text-2xl"></i>
+                <span class="text-sm">Music Share</span>
+            </button>
+        </nav>
+    </aside>
+
+    <!-- 
+      MAIN CONTENT AREA 
+    -->
+    <main class="flex-1 flex flex-col relative overflow-hidden bg-gradient-to-b from-[#1a1a1a] to-app-base rounded-tl-none md:rounded-tl-2xl">
+        
+        <!-- Header -->
+        <header class="flex justify-between items-center px-4 py-4 md:px-8 md:py-6 z-10 sticky top-0 bg-gradient-to-b from-[#1a1a1a] to-transparent">
+            <!-- Mobile Logo -->
+            <div class="md:hidden flex items-center gap-2">
+                <div class="w-8 h-8 rounded-full bg-app-accent flex items-center justify-center">
+                    <i class="ph-fill ph-play text-white text-sm ml-0.5"></i>
+                </div>
+                <span class="font-bold text-lg tracking-wide text-white">Music</span>
+            </div>
+            
+            <div class="hidden md:block">
+                <!-- Empty space for layout balance on desktop -->
+            </div>
+
+            <div class="flex gap-2 text-white ml-auto">
+                <button class="w-10 h-10 rounded-full hover:bg-black/40 flex items-center justify-center tap-effect"><i class="ph ph-magnifying-glass text-xl"></i></button>
+                <button class="w-10 h-10 rounded-full hover:bg-black/40 flex items-center justify-center tap-effect"><i class="ph ph-user-circle text-2xl"></i></button>
+            </div>
+        </header>
+
+        <!-- Scrollable Content Container -->
+        <div class="flex-1 overflow-y-auto hide-scrollbar px-4 md:px-8 pb-36 md:pb-32">
+            
+            <!-- TAB: HOME -->
+            <div id="tab-home" class="tab-pane active">
+                <!-- Mobile Greeting -->
+                <section class="py-2 mb-8">
+                    <h1 class="text-3xl font-bold mb-1 tracking-tight">Good evening</h1>
+                </section>
+
+                <!-- Grid: Recently Played -->
+                <section class="mb-10">
+                    <div class="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5 gap-4">
+                        
+                        <!-- Card 1 -->
+                        <div class="group tap-effect cursor-pointer rounded-xl bg-app-surface hover:bg-app-surfaceHover transition-colors p-3.5 pb-4" onclick="openNowPlaying('Midnight Drive', 'The Synthetics', 'card1')">
+                            <div class="aspect-square rounded-md mb-4 abstract-art shadow-lg relative" style="--color1: #4338ca; --color2: #9333ea;">
+                                <!-- Play Button Overlay -->
+                                <div class="absolute bottom-2 right-2 w-12 h-12 rounded-full bg-app-accent shadow-lg flex items-center justify-center opacity-0 transform translate-y-2 group-hover:opacity-100 group-hover:translate-y-0 transition-all duration-300 z-10 tap-effect">
+                                    <i class="ph-fill ph-play text-white ml-1 text-xl"></i>
+                                </div>
+                            </div>
+                            <h3 class="font-bold text-sm text-white truncate mb-0.5">Midnight Drive</h3>
+                            <p class="text-xs text-app-textMuted font-medium truncate">The Synthetics</p>
+                        </div>
+
+                        <!-- Card 2 -->
+                        <div class="group tap-effect cursor-pointer rounded-xl bg-app-surface hover:bg-app-surfaceHover transition-colors p-3.5 pb-4" onclick="openNowPlaying('Ocean Echoes', 'Ambient Mind', 'card2')">
+                            <div class="aspect-square rounded-md mb-4 abstract-art shadow-lg relative" style="--color1: #0f766e; --color2: #0369a1;">
+                                <div class="absolute bottom-2 right-2 w-12 h-12 rounded-full bg-app-accent shadow-lg flex items-center justify-center opacity-0 transform translate-y-2 group-hover:opacity-100 group-hover:translate-y-0 transition-all duration-300 z-10 tap-effect">
+                                    <i class="ph-fill ph-play text-white ml-1 text-xl"></i>
+                                </div>
+                            </div>
+                            <h3 class="font-bold text-sm text-white truncate mb-0.5">Ocean Echoes</h3>
+                            <p class="text-xs text-app-textMuted font-medium truncate">Ambient Mind</p>
+                        </div>
+
+                        <!-- Card 3 -->
+                        <div class="group tap-effect cursor-pointer rounded-xl bg-app-surface hover:bg-app-surfaceHover transition-colors p-3.5 pb-4" onclick="openNowPlaying('Neon Lights', 'Cityscape', 'card3')">
+                            <div class="aspect-square rounded-md mb-4 abstract-art shadow-lg relative" style="--color1: #be123c; --color2: #c026d3;">
+                                <div class="absolute bottom-2 right-2 w-12 h-12 rounded-full bg-app-accent shadow-lg flex items-center justify-center opacity-0 transform translate-y-2 group-hover:opacity-100 group-hover:translate-y-0 transition-all duration-300 z-10 tap-effect">
+                                    <i class="ph-fill ph-play text-white ml-1 text-xl"></i>
+                                </div>
+                            </div>
+                            <h3 class="font-bold text-sm text-white truncate mb-0.5">Neon Lights</h3>
+                            <p class="text-xs text-app-textMuted font-medium truncate">Cityscape</p>
+                        </div>
+
+                        <!-- Card 4 (Hidden on tiny screens) -->
+                        <div class="group tap-effect cursor-pointer rounded-xl bg-app-surface hover:bg-app-surfaceHover transition-colors p-3.5 pb-4 hidden sm:block" onclick="openNowPlaying('Acoustic Sunset', 'Local Band', 'card4')">
+                            <div class="aspect-square rounded-md mb-4 abstract-art shadow-lg relative" style="--color1: #b45309; --color2: #9f1239;">
+                                <div class="absolute bottom-2 right-2 w-12 h-12 rounded-full bg-app-accent shadow-lg flex items-center justify-center opacity-0 transform translate-y-2 group-hover:opacity-100 group-hover:translate-y-0 transition-all duration-300 z-10 tap-effect">
+                                    <i class="ph-fill ph-play text-white ml-1 text-xl"></i>
+                                </div>
+                            </div>
+                            <h3 class="font-bold text-sm text-white truncate mb-0.5">Acoustic Sunset</h3>
+                            <p class="text-xs text-app-textMuted font-medium truncate">Local Band</p>
+                        </div>
+                    </div>
+                </section>
+
+                <!-- List: Jump Back In -->
+                <section>
+                    <h2 class="text-xl font-bold text-white mb-4 tracking-tight">Jump back in</h2>
+                    <div class="flex flex-col">
+                        
+                        <!-- List Item 1 -->
+                        <div class="flex items-center justify-between p-2 hover:bg-app-surface rounded-md cursor-pointer group tap-effect-slight" onclick="openNowPlaying('Starlight Wanderer', 'Unknown Artist', 'list1')">
+                            <div class="flex items-center gap-4">
+                                <div class="w-12 h-12 rounded abstract-art shadow-sm shrink-0" style="--color1: #374151; --color2: #111827;"></div>
+                                <div>
+                                    <h4 class="text-base font-semibold text-white truncate">Starlight Wanderer</h4>
+                                    <p class="text-sm text-app-textMuted truncate">Unknown Artist</p>
+                                </div>
+                            </div>
+                            <div class="pr-2 opacity-0 group-hover:opacity-100 transition-opacity hidden md:block">
+                                <i class="ph-fill ph-play text-white text-xl"></i>
+                            </div>
+                            <div class="pr-2 md:hidden">
+                                <i class="ph ph-dots-three text-app-textMuted text-xl"></i>
+                            </div>
+                        </div>
+
+                        <!-- List Item 2 -->
+                        <div class="flex items-center justify-between p-2 hover:bg-app-surface rounded-md cursor-pointer group tap-effect-slight mt-1" onclick="openNowPlaying('Mountain Breeze', 'Unknown Artist', 'list2')">
+                            <div class="flex items-center gap-4">
+                                <div class="w-12 h-12 rounded abstract-art shadow-sm shrink-0" style="--color1: #065f46; --color2: #022c22;"></div>
+                                <div>
+                                    <h4 class="text-base font-semibold text-white truncate">Mountain Breeze</h4>
+                                    <p class="text-sm text-app-textMuted truncate">Unknown Artist</p>
+                                </div>
+                            </div>
+                            <div class="pr-2 opacity-0 group-hover:opacity-100 transition-opacity hidden md:block">
+                                <i class="ph-fill ph-play text-white text-xl"></i>
+                            </div>
+                            <div class="pr-2 md:hidden">
+                                <i class="ph ph-dots-three text-app-textMuted text-xl"></i>
+                            </div>
+                        </div>
+
+                    </div>
+                </section>
+            </div>
+
+            <!-- TAB: LIBRARY -->
+            <div id="tab-library" class="tab-pane">
+                <div class="flex items-center gap-4 mb-8">
+                    <div class="w-12 h-12 rounded-full bg-app-surface flex items-center justify-center tap-effect cursor-pointer">
+                        <i class="ph ph-plus text-xl"></i>
+                    </div>
+                    <h1 class="text-3xl font-bold tracking-tight">Your Library</h1>
+                </div>
+
+                <!-- Filter Pills -->
+                <div class="flex gap-2 mb-6 overflow-x-auto hide-scrollbar pb-2">
+                    <button class="px-4 py-1.5 rounded-full bg-app-surface hover:bg-app-surfaceHover text-sm font-me
